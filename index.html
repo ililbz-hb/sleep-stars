@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#141A3C">
+<title>הכוכבים שלי</title>
+<style>
+  :root{
+    --night:#141A3C; --night-deep:#0B0F28; --night-mid:#1D2454;
+    --moonlight:#FFF3D6; --star-off:#3A4278; --star-on:#FFD966; --star-glow:#FFEFB0;
+    --lavender:#8E9BFF; --coral:#FF9E6D; --mint:#7FE3C3;
+    --card:#1E2650;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%}
+  body{
+    font-family:system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% -10%,#2B3570 0%,var(--night) 45%,var(--night-deep) 100%);
+    min-height:100dvh;display:flex;justify-content:center;overflow-x:hidden;
+  }
+  .app{width:100%;max-width:460px;padding:22px 16px 50px;position:relative}
+
+  /* ---------- parent gear (small, corner) ---------- */
+  .gear{
+    position:absolute;top:14px;left:14px;background:none;border:none;font-size:1.3rem;
+    opacity:.35;cursor:pointer;padding:8px;z-index:5;
+  }
+  .gear:focus-visible{outline:2px solid var(--star-on);border-radius:8px}
+
+  /* ---------- ambient stars background ---------- */
+  .bg-star{position:fixed;color:rgba(255,255,255,.5);pointer-events:none;animation:twinkle 4s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.6}}
+
+  /* ---------- main sleep button ---------- */
+  .stage{display:flex;flex-direction:column;align-items:center;margin-bottom:8px}
+  .moon-btn{
+    width:168px;height:168px;border-radius:50%;border:none;cursor:pointer;position:relative;
+    background:radial-gradient(circle at 32% 30%,#3A437E,var(--night-mid) 70%);
+    box-shadow:0 0 0 6px rgba(142,155,255,.12), 0 14px 34px rgba(0,0,0,.45);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .15s ease, box-shadow .3s ease;
+  }
+  .moon-btn:active:not(.locked){transform:scale(.94)}
+  .moon-btn:focus-visible{outline:3px solid var(--star-on)}
+  .moon-btn svg{width:104px;height:104px;display:block}
+  .moon-btn.ready{
+    box-shadow:0 0 0 6px rgba(255,217,102,.18), 0 0 46px rgba(255,217,102,.35), 0 14px 34px rgba(0,0,0,.45);
+    animation:breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  .moon-btn.locked{cursor:default;filter:saturate(.5)}
+  .moon-btn.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* ---------- star board ---------- */
+  .board{margin-top:26px;display:flex;flex-direction:column;gap:6px}
+  .group{
+    background:var(--card);border-radius:20px;padding:16px 14px;
+    box-shadow:inset 0 0 0 1px rgba(142,155,255,.15);
+  }
+  .stars-row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+  .star-slot{width:34px;height:34px;position:relative}
+  .star-slot svg{width:100%;height:100%;transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+  .star-slot.off svg .fill{fill:var(--star-off)}
+  .star-slot.off svg .fill{opacity:.55}
+  .star-slot.on svg .fill{fill:var(--star-on)}
+  .star-slot.on svg{filter:drop-shadow(0 0 7px rgba(255,217,102,.75))}
+  .star-slot.pop svg{animation:starpop .55s cubic-bezier(.2,1.7,.4,1)}
+  @keyframes starpop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+  /* ---------- milestone banner ---------- */
+  .milestone{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    padding:10px 0;margin:2px 0;
+  }
+  .milestone .line{flex:1;height:2px;background:rgba(142,155,255,.25);border-radius:2px}
+  .milestone .badge{
+    width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:var(--night-mid);box-shadow:inset 0 0 0 2px rgba(142,155,255,.3);
+    transition:transform .3s cubic-bezier(.2,1.6,.4,1), box-shadow .3s ease, background .3s ease;
+  }
+  .milestone .badge svg{width:26px;height:26px;opacity:.4;transition:opacity .3s ease}
+  .milestone.reached .badge{
+    background:radial-gradient(circle at 35% 30%,#FFE9A8,var(--star-on) 75%);
+    box-shadow:0 0 22px rgba(255,217,102,.6);
+  }
+  .milestone.reached .badge svg{opacity:1}
+  .milestone.reached .badge.pulse{animation:badgepulse .7s cubic-bezier(.2,1.7,.4,1)}
+  @keyframes badgepulse{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+  /* ---------- celebration overlay ---------- */
+  .celebrate{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(11,15,40,.72);opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:20;
+  }
+  .celebrate.show{opacity:1;pointer-events:auto}
+  .celebrate-icon{
+    width:180px;height:180px;animation:celebrate-pop .6s cubic-bezier(.2,1.7,.4,1);
+    filter:drop-shadow(0 0 30px rgba(255,217,102,.6));
+  }
+  @keyframes celebrate-pop{0%{transform:scale(0) rotate(-8deg)}60%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+  .confetti{position:fixed;pointer-events:none;z-index:21;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+  /* ---------- particle burst on tap ---------- */
+  .particle{position:fixed;pointer-events:none;z-index:15;animation:fly .9s ease-out forwards}
+  @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+
+  /* ---------- settings dialog (parents only, text ok) ---------- */
+  dialog{border:none;border-radius:22px;background:var(--card);color:var(--moonlight);
+    width:min(92vw,380px);padding:22px;margin:auto;font-family:system-ui,sans-serif}
+  dialog::backdrop{background:rgba(11,15,40,.75)}
+  dialog h2{font-size:1.15rem;margin-bottom:6px}
+  dialog p{font-size:.85rem;color:var(--lavender);margin-bottom:16px;line-height:1.5}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(142,155,255,.15);font-size:.92rem}
+  .row span.n{color:var(--star-on);font-weight:700}
+  .dlg-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .dlg-actions button{padding:12px;border:none;border-radius:12px;cursor:pointer;font-family:inherit;font-size:.9rem}
+  .close-btn{background:var(--star-on);color:var(--night-deep);font-weight:700}
+  .undo-btn{background:transparent;color:var(--lavender);border:1px solid rgba(142,155,255,.35)}
+  .reset-btn{background:transparent;color:var(--coral);border:1px solid rgba(255,158,109,.4)}
+
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important;transition:none !important} }
+</style>
+</head>
+<body>
+<div class="app">
+  <button class="gear" id="gearBtn" aria-label="הגדרות להורים">⚙️</button>
+
+  <div class="stage">
+    <button class="moon-btn" id="sleepBtn" aria-label="נרדמתי לבד">
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M62 20c-16 0-29 13-29 30s13 30 29 30c9 0 17-4.3 22.5-11.2C79 71 66 66 58 56.5 50 47 49.5 33 57 22.3 58.7 21 60.3 20 62 20z" fill="#FFF3D6"/>
+        <circle cx="46" cy="47" r="2.6" fill="#0B0F28"/>
+        <path d="M40 47q6-4 12 0" stroke="#0B0F28" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="board" id="board"></div>
+</div>
+
+<div class="celebrate" id="celebrate">
+  <svg class="celebrate-icon" id="celebrateIcon" viewBox="0 0 100 100"></svg>
+</div>
+
+<dialog id="settings">
+  <h2>הגדרות להורים</h2>
+  <p>המעקב מתנהל אוטומטית. שימוש בסעיפים למטה רק לתיקון טעות.</p>
+  <div class="row">כוכבים באסיפה הנוכחית <span class="n" id="statFilled">0</span></div>
+  <div class="row">נלחץ היום? <span class="n" id="statToday">לא</span></div>
+  <div class="dlg-actions">
+    <button class="undo-btn" id="btnUndo">בטל את הלחיצה האחרונה</button>
+    <button class="reset-btn" id="btnReset">איפוס מלא של כל הכוכבים</button>
+    <button class="close-btn" id="btnClose">סגירה</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  // ---------- storage with in-memory fallback ----------
+  var mem = {};
+  function load(key, fallback){
+    try{ var v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+    catch(e){ return key in mem ? mem[key] : fallback; }
+  }
+  function save(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); }
+    catch(e){ mem[key] = val; }
+  }
+
+  var TOTAL = 36;                 // total slots per cycle (>30, per spec)
+  var MILESTONES = [7, 20, 30];   // cumulative, non-consecutive counts
+
+  var state = load('sleepStarsV2', {
+    filled: 0,        // stars filled in current cycle (0..TOTAL)
+    lastDate: null,    // 'YYYY-MM-DD' of last successful tap
+    reachedInCycle: [] // milestones already celebrated this cycle
+  });
+
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function usedToday(){ return state.lastDate === todayKey(); }
+
+  // ---------- icons (pictographic only) ----------
+  var starPath = 'M17 2l5 10.5 11.5 1.7-8.3 8.1 2 11.5L17 28.2 6.8 33.8l2-11.5L.5 14.2 12 12.5z';
+  function starSVG(cls){
+    return '<svg viewBox="0 0 34 34"><path class="fill" d="'+starPath+'"/></svg>';
+  }
+  var ICONS = {
+    balloon: '<circle cx="50" cy="38" r="26" fill="#FF9E6D"/><path d="M50 64l-5 10h10z" fill="#FF9E6D"/><path d="M50 74q0 10 3 18" stroke="#8E9BFF" stroke-width="2" fill="none"/>',
+    gift: '<rect x="26" y="42" width="48" height="38" rx="4" fill="#7FE3C3"/><rect x="26" y="42" width="48" height="12" fill="#4FCBA8"/><rect x="46" y="42" width="8" height="38" fill="#4FCBA8"/><path d="M50 42c-4-14-22-14-18-2 2 6 12 4 18 2z" fill="#4FCBA8"/><path d="M50 42c4-14 22-14 18-2-2 6-12 4-18 2z" fill="#4FCBA8"/>',
+    trophy: '<path d="M38 30h24v20c0 10-6 16-12 16s-12-6-12-16V30z" fill="#FFD966"/><path d="M38 34H26c0 12 6 16 12 16" stroke="#FFD966" stroke-width="5" fill="none"/><path d="M62 34h12c0 12-6 16-12 16" stroke="#FFD966" stroke-width="5" fill="none"/><rect x="44" y="66" width="12" height="10" fill="#FFD966"/><rect x="36" y="76" width="28" height="8" rx="3" fill="#FFD966"/>'
+  };
+  var MILESTONE_ICON = { 7:'balloon', 20:'gift', 30:'trophy' };
+
+  // ---------- ambient background stars ----------
+  function seeded(i){ var x = Math.sin(i*127.1)*43758.5453; return x-Math.floor(x); }
+  function scatterBg(){
+    for(var i=0;i<18;i++){
+      var s = document.createElement('div');
+      s.className = 'bg-star';
+      s.innerHTML = '★';
+      s.style.left = (seeded(i)*100)+'vw';
+      s.style.top = (seeded(i+50)*100)+'vh';
+      s.style.fontSize = (8+seeded(i+90)*10)+'px';
+      s.style.animationDelay = (seeded(i+30)*4)+'s';
+      document.body.appendChild(s);
+    }
+  }
+
+  // ---------- build board (grouped by milestone) ----------
+  function buildBoard(){
+    var board = document.getElementById('board');
+    board.innerHTML = '';
+    var bounds = [0].concat(MILESTONES).concat([TOTAL]);
+    for(var g=0; g<bounds.length-1; g++){
+      var start = bounds[g], end = bounds[g+1];
+      var group = document.createElement('div');
+      group.className = 'group';
+      var row = document.createElement('div');
+      row.className = 'stars-row';
+      for(var i=start;i<end;i++){
+        var slot = document.createElement('div');
+        slot.className = 'star-slot';
+        slot.dataset.index = i;
+        slot.innerHTML = starSVG();
+        row.appendChild(slot);
+      }
+      group.appendChild(row);
+      board.appendChild(group);
+      if(end !== TOTAL){
+        var m = document.createElement('div');
+        m.className = 'milestone';
+        m.dataset.milestone = end;
+        m.innerHTML = '<div class="line"></div><div class="badge"><svg viewBox="0 0 100 100">'+ICONS[MILESTONE_ICON[end]]+'</svg></div><div class="line"></div>';
+        board.appendChild(m);
+      }
+    }
+  }
+
+  function renderBoard(animateIndex){
+    document.querySelectorAll('.star-slot').forEach(function(slot){
+      var idx = parseInt(slot.dataset.index, 10);
+      var on = idx < state.filled;
+      slot.className = 'star-slot ' + (on ? 'on' : 'off') + (idx === animateIndex ? ' pop' : '');
+    });
+    document.querySelectorAll('.milestone').forEach(function(m){
+      var val = parseInt(m.dataset.milestone, 10);
+      var reached = state.filled >= val;
+      m.className = 'milestone' + (reached ? ' reached' : '');
+      var badge = m.querySelector('.badge');
+      if(reached && animateIndex === val - 1) badge.classList.add('pulse');
+    });
+  }
+
+  function renderButton(){
+    var btn = document.getElementById('sleepBtn');
+    if(usedToday()){
+      btn.classList.remove('ready'); btn.classList.add('locked');
+      btn.querySelector('svg').style.opacity = '0.45';
+    } else {
+      btn.classList.add('ready'); btn.classList.remove('locked');
+      btn.querySelector('svg').style.opacity = '1';
+    }
+  }
+
+  // ---------- effects ----------
+  function burst(x, y, colors){
+    for(var i=0;i<12;i++){
+      var p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = x+'px'; p.style.top = y+'px';
+      p.style.width = p.style.height = (6+Math.random()*5)+'px';
+      p.style.borderRadius = '50%';
+      p.style.background = colors[i % colors.length];
+      var ang = Math.random()*Math.PI*2, dist = 50+Math.random()*80;
+      p.style.setProperty('--dx', Math.cos(ang)*dist+'px');
+      p.style.setProperty('--dy', Math.sin(ang)*dist+'px');
+      document.body.appendChild(p);
+      setTimeout((function(el){return function(){el.remove();};})(p), 950);
+    }
+  }
+  function confettiBurst(){
+    var colors = ['#FFD966','#FF9E6D','#7FE3C3','#8E9BFF','#FFF3D6'];
+    for(var i=0;i<40;i++){
+      var c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = (Math.random()*100)+'vw';
+      c.style.top = '-20px';
+      c.style.width = c.style.height = (6+Math.random()*6)+'px';
+      c.style.background = colors[i % colors.length];
+      c.style.borderRadius = Math.random() > .5 ? '50%' : '2px';
+      c.style.animationDuration = (1.8+Math.random()*1.4)+'s';
+      document.body.appendChild(c);
+      setTimeout((function(el){return function(){el.remove();};})(c), 3400);
+    }
+  }
+  function showCelebration(iconKey){
+    var wrap = document.getElementById('celebrate');
+    var icon = document.getElementById('celebrateIcon');
+    icon.innerHTML = ICONS[iconKey];
+    wrap.classList.add('show');
+    confettiBurst();
+    setTimeout(function(){ wrap.classList.remove('show'); }, 2600);
+  }
+
+  // ---------- interaction ----------
+  function tap(ev){
+    if(usedToday()){
+      var btn = document.getElementById('sleepBtn');
+      btn.classList.add('shake');
+      setTimeout(function(){ btn.classList.remove('shake'); }, 400);
+      return;
+    }
+    var wasFull = state.filled >= TOTAL;
+    if(wasFull){ state.filled = 0; state.reachedInCycle = []; }
+
+    var newIndex = state.filled;
+    state.filled++;
+    state.lastDate = todayKey();
+    save('sleepStarsV2', state);
+
+    var r = ev.currentTarget.getBoundingClientRect();
+    burst(r.left + r.width/2, r.top + r.height/2, ['#FFD966','#FFF3D6','#8E9BFF']);
+
+    renderButton();
+    renderBoard(newIndex);
+
+    var hitMilestone = MILESTONES.indexOf(state.filled) !== -1;
+    if(hitMilestone){
+      setTimeout(function(){ showCelebration(MILESTONE_ICON[state.filled]); }, 500);
+    }
+    if(state.filled >= TOTAL){
+      setTimeout(function(){ showCelebration('trophy'); }, hitMilestone ? 3200 : 500);
+    }
+  }
+  document.getElementById('sleepBtn').addEventListener('click', tap);
+
+  // ---------- settings ----------
+  var dlg = document.getElementById('settings');
+  document.getElementById('gearBtn').addEventListener('click', function(){
+    document.getElementById('statFilled').textContent = state.filled + ' מתוך ' + TOTAL;
+    document.getElementById('statToday').textContent = usedToday() ? 'כן' : 'לא';
+    dlg.showModal();
+  });
+  document.getElementById('btnClose').addEventListener('click', function(){ dlg.close(); });
+  document.getElementById('btnUndo').addEventListener('click', function(){
+    if(state.filled > 0) state.filled--;
+    state.lastDate = null;
+    save('sleepStarsV2', state);
+    dlg.close(); renderButton(); renderBoard(-1);
+  });
+  document.getElementById('btnReset').addEventListener('click', function(){
+    if(confirm('לאפס את כל הכוכבים? לא ניתן לשחזר.')){
+      state = { filled:0, lastDate:null, reachedInCycle:[] };
+      save('sleepStarsV2', state);
+      dlg.close(); renderButton(); renderBoard(-1);
+    }
+  });
+
+  scatterBg();
+  buildBoard();
+  renderButton();
+  renderBoard(-1);
+})();
+</script>
+</body>
+</html>
